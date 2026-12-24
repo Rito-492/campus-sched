@@ -73,6 +73,13 @@ const registrationReason = computed(() =>
 const future = computed(
   () => !!item.value && Date.parse(item.value.input.plan.startAt) > Date.now(),
 )
+const ended = computed(
+  () =>
+    !!item.value &&
+    Date.parse(item.value.input.plan.endAt) +
+      item.value.input.plan.teardownMinutes * 60000 <=
+      Date.now(),
+)
 let loadGeneration = 0
 onBeforeUnmount(() => loadGeneration++)
 async function load(rethrow = false) {
@@ -213,11 +220,16 @@ onBeforeRouteLeave(
     >
       ⚠ 当前资源受故障影响。原安排仍保留，请联系负责人调整资源。
     </p>
+    <p v-if="ended" class="feedback warning" data-testid="ended-banner">
+      活动已结束，以下为只读历史记录；不可再编辑、审批、改期或报名。
+    </p>
     <div class="detail-grid">
       <section class="panel">
         <div class="row">
           <h2>当前安排</h2>
-          <span class="badge">{{ statusLabels[item.status] }}</span>
+          <span class="badge">{{
+            ended ? '已结束' : statusLabels[item.status]
+          }}</span>
         </div>
         <p>{{ item.input.description || '暂无简介' }}</p>
         <dl class="summary">
@@ -313,7 +325,10 @@ onBeforeRouteLeave(
         >
       </section>
     </div>
-    <div v-if="owner && (item.status === 'DRAFT' || editing)" class="toolbar">
+    <div
+      v-if="owner && !ended && (item.status === 'DRAFT' || editing)"
+      class="toolbar"
+    >
       <el-button
         :disabled="uncertain || mutation.busy.value || draftLocked || loading"
         data-testid="draft-edit"
@@ -332,7 +347,7 @@ onBeforeRouteLeave(
       @locked="draftLocked = $event"
       @saved="draftSaved"
     />
-    <section class="panel">
+    <section v-if="!ended" class="panel">
       <h2>办理活动</h2>
       <p class="muted">
         草稿 → 待批准 → 待资源确认 → 已预约 → 开放报名。业务批准不会占用资源。

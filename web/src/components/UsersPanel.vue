@@ -273,6 +273,22 @@ function save() {
                 >{{ user.enabled ? '停用' : '启用' }}</el-button
               ></template
             ></el-popconfirm
+          ><el-popconfirm
+            title="注销后该账号立即失效，历史记录保留。确定注销？"
+            confirm-button-text="确认"
+            cancel-button-text="取消"
+            @confirm="emit('submit', { kind: 'delete', userId: user.id })"
+            ><template #reference
+              ><el-button
+                :disabled="
+                  preview || !ready || locked || user.id === currentUserId
+                "
+                type="danger"
+                link
+                :data-testid="`user-delete-${user.id}`"
+                >注销</el-button
+              ></template
+            ></el-popconfirm
           >
         </div>
       </article>

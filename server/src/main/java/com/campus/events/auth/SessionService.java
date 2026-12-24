@@ -30,11 +30,12 @@ public class SessionService {
     public LoginView login(LoginInput input) {
         return transactions.execute(tx -> {
             // 与AccountPort使用同一锁强度，避免登录排他锁与在途command_receipt外键形成等待环。
-            var users = jdbc.queryForList("SELECT id,password_hash FROM app_user WHERE username=? FOR NO KEY UPDATE", input.username());
+            var users = jdbc.queryForList("SELECT id,password_hash FROM app_user WHERE username=? AND deleted_at IS NULL FOR NO KEY UPDATE", input.username());
             String hash = users.isEmpty() ? dummyHash : users.getFirst().get("password_hash").toString();
             boolean valid;
             try { valid = encoder.matches(input.password(), hash); } catch (IllegalArgumentException ex) { valid = false; }
-            if (users.isEmpty() || !valid) throw ApiException.unauthenticated();
+            // 统一提示，不区分"账号不存在"与"密码错误"，避免账号枚举；但也不能用"请重新登录"误导。
+            if (users.isEmpty() || !valid) throw new ApiException(401, "UNAUTHENTICATED", "账号或密码错误");
             Actor actor = accounts.get((UUID) users.getFirst().get("id"), false);
             AuthorizationPolicy.enabled(actor);
             byte[] bytes = new byte[32]; random.nextBytes(bytes);
@@ -48,7 +49,7 @@ public class SessionService {
     public Actor authenticate(String token) {
         var ids = jdbc.query("""
                 SELECT s.user_id FROM auth_session s JOIN app_user u ON u.id=s.user_id
-                WHERE s.token_hash=? AND s.expires_at>? AND u.enabled
+                WHERE s.token_hash=? AND s.expires_at>? AND u.enabled AND u.deleted_at IS NULL
                 """, (rs, i) -> rs.getObject(1, UUID.class), CanonicalJson.sha256(token), Timestamp.from(clock.instant()));
         if (ids.isEmpty()) throw ApiException.unauthenticated();
         Actor actor = accounts.get(ids.getFirst(), false);

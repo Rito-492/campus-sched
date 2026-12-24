@@ -33,6 +33,11 @@ public class UserController {
             users.enabled(actor, id, input.enabled()); return Responses.success(200, Map.of("ok", true));
         }));
     }
+    @DeleteMapping("/users/{id}") public ResponseEntity<Object> delete(@AuthenticationPrincipal Actor actor, @PathVariable UUID id,
+            @RequestHeader("Idempotency-Key") UUID key) {
+        return Responses.http(commands.execute(actor, key, "DELETE /api/v1/users/" + id, "{}",
+                () -> { users.delete(actor, id); return Responses.success(200, Map.of("ok", true)); }));
+    }
     @PatchMapping("/users/{id}/authorization") public ResponseEntity<Object> authorization(@AuthenticationPrincipal Actor actor, @PathVariable UUID id,
             @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody AuthorizationInput input) {
         return Responses.http(commands.execute(actor, key, "PATCH /api/v1/users/" + id + "/authorization", json.write(input), () -> Responses.success(200, users.replace(actor, id, input))));

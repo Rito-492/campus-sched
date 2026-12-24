@@ -34,6 +34,6 @@
 
 ## 代码与验证
 
-后端包含统一账号与权限、命令幂等、活动、资源调度、改期、通知和审计。40 项 [API 契约](contracts/openapi.yaml)都有生产实现。测试设计和用户手册随源码提供。项目经理的权限边界、资源自动授权历史、命令回执和跨模块事务回归见[公共模块接入说明](docs/management/foundation-guide.md)。
+后端包含统一账号与权限、命令幂等、活动、资源调度、改期、通知和审计。43 项 [API 契约](contracts/openapi.yaml)都有生产实现（v1.1 增补 API-41 本人改显示名、API-42 管理员注销账号、API-43 本人修改密码）。测试设计和用户手册随源码提供。项目经理的权限边界、资源自动授权历史、命令回执和跨模块事务回归见[公共模块接入说明](docs/management/foundation-guide.md)。
 
 本次交付候选在 Java 21、PostgreSQL 17 和 Node 22 上通过 101 项后端单元测试、172 项真实数据库集成测试、109 项前端单元测试及 34 项真实浏览器测试。角色资格的八组组合均通过 UI 与 HTTP 回归。验证范围见[本次执行证据](artifacts/test-results/project-completion-2026-11-14/check-summary.json)。

@@ -74,7 +74,9 @@ export function useUserAdmin(
           ? api.createUser(operation.input)
           : operation.kind === 'authorization'
             ? api.authorization(operation.userId, operation.input)
-            : api.enableUser(operation.userId, operation.enabled)
+            : operation.kind === 'delete'
+              ? api.deleteUser(operation.userId)
+              : api.enableUser(operation.userId, operation.enabled)
     }
     if (!pending) return
     busy.value = true
