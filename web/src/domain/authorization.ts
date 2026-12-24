@@ -23,6 +23,7 @@ export type UserOperation =
   | { kind: 'create'; input: UserCreate }
   | { kind: 'authorization'; userId: string; input: AuthorizationInput }
   | { kind: 'enabled'; userId: string; enabled: boolean }
+  | { kind: 'delete'; userId: string }
 
 export const emptyAuthorization = (): AuthorizationInput => ({
   identity: 'STUDENT',

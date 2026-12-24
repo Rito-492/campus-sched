@@ -60,6 +60,11 @@ public class ActivityService {
         return new ApiException(409, "STALE_VERSION", message, Map.of(
                 "versionNo", row.versionNo(), "lockVersion", row.lockVersion(), "status", row.status().name()));
     }
+    private void notEnded(ActivityRepository.Row row) {
+        var plan=row.input().plan();
+        var end=plan.endAt().plusSeconds(plan.teardownMinutes()*60L);
+        if(!clock.instant().isBefore(end)) throw new ApiException(409,"INVALID_STATE","活动已结束，只能查看");
+    }
     private void future(ActivityRepository.Row row) {
         if(!clock.instant().isBefore(row.input().plan().startAt())) throw new ApiException(409,"INVALID_STATE","活动已经开始");
     }
@@ -111,7 +116,7 @@ public class ActivityService {
     @Transactional(propagation=Propagation.MANDATORY) public ActivityView edit(Actor actor,UUID id,ActivityEdit command) {
         validate(command); var row=activities.lock(id);
         if(!row.ownerId().equals(actor.id())) throw ApiException.forbidden();
-        var latest=staff(actor,command.input()); owner(row,latest); version(row,command.expectedLockVersion());
+        var latest=staff(actor,command.input()); owner(row,latest); version(row,command.expectedLockVersion()); notEnded(row);
         if(row.status()!=ActivityStatus.DRAFT) throw new ApiException(409,"INVALID_STATE","仅草稿可编辑");
         activities.version(id,row.versionNo()+1,command.input(),latest.id()); transition(row,ActivityStateMachine::edit,null);
         return http(activities.get(id),latest);
@@ -119,7 +124,7 @@ public class ActivityService {
     @Transactional(propagation=Propagation.MANDATORY) public ActivityView submit(Actor actor,UUID id,VersionCommand command) {
         validate(command); var row=activities.lock(id);
         if(!row.ownerId().equals(actor.id())) throw ApiException.forbidden();
-        var latest=staff(actor,row.input()); owner(row,latest); version(row,command.expectedLockVersion());
+        var latest=staff(actor,row.input()); owner(row,latest); version(row,command.expectedLockVersion()); notEnded(row);
         if(row.status()!=ActivityStatus.DRAFT) throw new ApiException(409,"INVALID_STATE","仅草稿可提交");
         resources.lock(resourceIds(row.input()));
         // 检查资格与安排合法性；资源冲突留待最终联合确认，不在提交时占位。
@@ -129,7 +134,7 @@ public class ActivityService {
         return http(activities.get(id),latest);
     }
     @Transactional(propagation=Propagation.MANDATORY) public ActivityView withdraw(Actor actor,UUID id,ReasonCommand command) {
-        validate(command); var row=activities.lock(id); var latest=lockActor(row,actor); owner(row,latest); version(row,command.expectedLockVersion());
+        validate(command); var row=activities.lock(id); var latest=lockActor(row,actor); owner(row,latest); version(row,command.expectedLockVersion()); notEnded(row);
         if(row.status()!=ActivityStatus.PENDING_APPROVER && row.status()!=ActivityStatus.APPROVED_UNRESERVED)
             throw new ApiException(409,"INVALID_STATE","当前活动不可撤回");
         activities.version(id,row.versionNo()+1,row.input(),latest.id()); transition(row,ActivityStateMachine::withdraw,null);
@@ -137,7 +142,7 @@ public class ActivityService {
     }
     @Transactional(propagation=Propagation.MANDATORY) public ActivityView decide(Actor actor,UUID id,ApprovalCommand command) {
         validate(command); var row=activities.lock(id); var latest=lockActor(row,actor);
-        AuthorizationPolicy.approval(latest,row.ownerId(),row.organizationId(),categories(row.input())); version(row,command.expectedLockVersion());
+        AuthorizationPolicy.approval(latest,row.ownerId(),row.organizationId(),categories(row.input())); version(row,command.expectedLockVersion()); notEnded(row);
         // PENDING期间禁止内容编辑；编辑/撤回只在DRAFT追加版本。活动锁及lockVersion校验
         // 保证此处读取的versionNo就是提交时冻结的版本，不从客户端接受另一个审批版本。
         transition(row,s->ActivityStateMachine.decide(s,row.versionNo(),ActivityStateMachine.Decision.valueOf(command.decision().name())),null);

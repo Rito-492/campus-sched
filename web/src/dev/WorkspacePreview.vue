@@ -334,6 +334,7 @@ const title = computed(
     :active-path="page"
     :map-link="link"
     account-action="离开预览"
+    :profile-editable="false"
     @account-action="router.push('/login')"
   >
     <section

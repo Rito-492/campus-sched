@@ -180,9 +180,54 @@
           "equipment": [{ "resourceId": "00000000-0000-0000-0000-000000003201", "quantity": 1 }]
         }
       }
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000004003",
+      "ownerId": "00000000-0000-0000-0000-000000002001",
+      "organizationId": "00000000-0000-0000-0000-000000001001",
+      "status": "OPEN",
+      "versionNo": 1,
+      "input": {
+        "title": "往届技术分享会",
+        "description": "上一期已结束的技术分享会，用于演示历史活动只读与往期记录查询。（演示数据）",
+        "expectedAttendees": 60,
+        "registrationCapacity": 20,
+        "staffUserIds": ["00000000-0000-0000-0000-000000002006"],
+        "plan": {
+          "startAt": "${DEMO_DATE-2}T10:00:00+08:00",
+          "endAt": "${DEMO_DATE-2}T11:00:00+08:00",
+          "setupMinutes": 30,
+          "teardownMinutes": 30,
+          "venueId": "00000000-0000-0000-0000-000000003101",
+          "equipment": [{ "resourceId": "00000000-0000-0000-0000-000000003201", "quantity": 2 }]
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000004004",
+      "ownerId": "00000000-0000-0000-0000-000000002002",
+      "organizationId": "00000000-0000-0000-0000-000000001001",
+      "status": "CANCELLED",
+      "versionNo": 1,
+      "input": {
+        "title": "已取消的社团招新",
+        "description": "已取消的招新活动，用于演示终态与释放后的结果。（演示数据）",
+        "expectedAttendees": 40,
+        "registrationCapacity": 20,
+        "staffUserIds": [],
+        "plan": {
+          "startAt": "${DEMO_DATE-1}T14:00:00+08:00",
+          "endAt": "${DEMO_DATE-1}T15:00:00+08:00",
+          "setupMinutes": 0,
+          "teardownMinutes": 0,
+          "venueId": "00000000-0000-0000-0000-000000003111",
+          "equipment": []
+        }
+      }
     }
   ],
   "registrations": [
-    { "activityId": "00000000-0000-0000-0000-000000004001", "userId": "00000000-0000-0000-0000-000000002005", "status": "ACTIVE", "versionNo": 1 }
+    { "activityId": "00000000-0000-0000-0000-000000004001", "userId": "00000000-0000-0000-0000-000000002005", "status": "ACTIVE", "versionNo": 1 },
+    { "activityId": "00000000-0000-0000-0000-000000004003", "userId": "00000000-0000-0000-0000-000000002005", "status": "ACTIVE", "versionNo": 1 }
   ]
 }

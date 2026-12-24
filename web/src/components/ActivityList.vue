@@ -6,6 +6,10 @@ const props = defineProps<{
   mapLink?: (path: string) => string
 }>()
 const link = (path: string) => (props.mapLink ? props.mapLink(path) : path)
+const ended = (item: ActivityView) =>
+  Date.parse(item.input.plan.endAt) +
+    item.input.plan.teardownMinutes * 60000 <=
+  Date.now()
 </script>
 <template>
   <div class="activity-list" data-testid="activity-list">
@@ -14,7 +18,8 @@ const link = (path: string) => (props.mapLink ? props.mapLink(path) : path)
         {{ formatTime(item.input.plan.startAt).split(' ')[0] }}
       </div>
       <div class="grow">
-        <span class="badge">{{ statusLabels[item.status] }}</span>
+        <span class="badge">{{ statusLabels[item.status] }}</span
+        ><span v-if="ended(item)" class="badge">已结束</span>
         <h2>
           <RouterLink :to="link(`/activities/${item.id}`)">{{
             item.input.title

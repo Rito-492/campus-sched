@@ -11,6 +11,16 @@ export const api = {
   logout: () => request<{ ok: true }>('/auth/logout', { method: 'POST' }),
   staff: () => request<T.StaffView[]>('/users?purpose=staff'),
   users: () => request<T.Actor[]>('/users'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    command<{ ok: true }>(
+      '/auth/me/password',
+      { currentPassword, newPassword },
+      'PATCH',
+    ),
+  updateProfile: (displayName: string) =>
+    command<T.Actor>('/auth/me/profile', { displayName }, 'PATCH'),
+  deleteUser: (userId: string) =>
+    command<{ ok: true }>(`/users/${id(userId)}`, undefined, 'DELETE'),
   createUser: (body: T.UserCreate) => command<T.Actor>('/users', body),
   enableUser: (userId: string, enabled: boolean) =>
     command<{ ok: true }>(`/users/${id(userId)}/enabled`, { enabled }, 'PATCH'),

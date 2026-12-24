@@ -27,7 +27,7 @@ public class BearerFilter extends OncePerRequestFilter {
             if (header == null || !header.startsWith("Bearer ") || header.substring(7).isBlank()) throw ApiException.unauthenticated();
             var actor = sessions.authenticate(header.substring(7));
             SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(actor, null, List.of()));
-            if (List.of("POST", "PATCH", "PUT").contains(request.getMethod())
+            if (List.of("POST", "PATCH", "PUT", "DELETE").contains(request.getMethod())
                     && !path.equals("/api/v1/auth/logout")
                     && !path.matches("/api/v1/activities/[^/]+/(schedule-preview|alternatives|change-preview)")) {
                 String key = request.getHeader("Idempotency-Key");

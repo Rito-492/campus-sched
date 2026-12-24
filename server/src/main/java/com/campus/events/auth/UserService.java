@@ -26,12 +26,12 @@ public class UserService {
             AuthorizationPolicy.role(actor, Role.APPLICANT);
             var rows = jdbc.query("""
                     SELECT id,display_name,organization_id,enabled FROM app_user
-                    WHERE organization_id=? AND enabled ORDER BY created_at DESC,id ASC LIMIT 201
+                    WHERE organization_id=? AND enabled AND deleted_at IS NULL ORDER BY created_at DESC,id ASC LIMIT 201
                     """, (rs, i) -> new StaffView(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getBoolean(4)), actor.organizationId());
             return Responses.list(rows.stream().limit(200).toList(), rows.size() > 200);
         }
         AuthorizationPolicy.permission(actor, Permission.USER_MANAGE);
-        var ids = jdbc.query("SELECT id FROM app_user ORDER BY created_at DESC,id ASC LIMIT 201", (rs, i) -> rs.getObject(1, UUID.class));
+        var ids = jdbc.query("SELECT id FROM app_user WHERE deleted_at IS NULL ORDER BY created_at DESC,id ASC LIMIT 201", (rs, i) -> rs.getObject(1, UUID.class));
         return Responses.list(ids.stream().limit(200).map(id -> accounts.get(id, false)).toList(), ids.size() > 200);
     }
     public CommandResult organizations(Actor caller) {
@@ -79,6 +79,64 @@ public class UserService {
         if (!enabled) jdbc.update("DELETE FROM auth_session WHERE user_id=?", target);
         history(target, caller.id(), before, accounts.get(target, false));
     }
+    /** 本人修改显示名：只改 display_name，写账号变更历史。 */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Actor renameSelf(Actor caller, String displayName) {
+        Actor before = accounts.get(caller.id(), true);
+        AuthorizationPolicy.enabled(before);
+        String name = displayName == null ? "" : displayName.trim();
+        if (name.isEmpty() || name.codePointCount(0, name.length()) > 50)
+            throw ApiException.invalid("显示名需为1-50个字符");
+        jdbc.update("UPDATE app_user SET display_name=?, updated_at=now() WHERE id=? AND deleted_at IS NULL", name, before.id());
+        Actor after = accounts.get(before.id(), false);
+        history(before.id(), before.id(), before, after);
+        return after;
+    }
+
+    /** 本人修改密码：校验当前密码，更新哈希，并让除当前会话外的其它会话失效。 */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void changePassword(Actor caller, String currentPassword, String newPassword, String currentToken) {
+        Actor actor = accounts.get(caller.id(), true);
+        AuthorizationPolicy.enabled(actor);
+        var rows = jdbc.queryForList("SELECT password_hash FROM app_user WHERE id=? AND deleted_at IS NULL", actor.id());
+        if (rows.isEmpty()) throw ApiException.notFound();
+        String hash = rows.getFirst().get("password_hash").toString();
+        boolean currentOk;
+        try { currentOk = encoder.matches(currentPassword == null ? "" : currentPassword, hash); }
+        catch (IllegalArgumentException ex) { currentOk = false; }
+        if (!currentOk) throw ApiException.invalid("当前密码不正确");
+        PasswordPolicy.validateNew(newPassword);
+        if (encoder.matches(newPassword, hash)) throw ApiException.invalid("新密码不能与当前密码相同");
+        jdbc.update("UPDATE app_user SET password_hash=?, updated_at=now() WHERE id=? AND deleted_at IS NULL",
+                encoder.encode(newPassword), actor.id());
+        // 只保留发起本次修改的会话，其余会话立即失效。
+        jdbc.update("DELETE FROM auth_session WHERE user_id=? AND token_hash<>?",
+                actor.id(), CanonicalJson.sha256(currentToken));
+        history(actor.id(), actor.id(), actor, actor);
+    }
+
+    /** 管理员注销账号：逻辑删除，保留历史引用；同时断开全部会话。 */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void delete(Actor caller, UUID target) {
+        var locked = lockAccounts(caller.id(), target);
+        AuthorizationPolicy.permission(locked.get(caller.id()), Permission.USER_MANAGE);
+        if (caller.id().equals(target)) throw ApiException.invalid("不能注销当前登录账号");
+        Actor victim = locked.get(target);
+        if (victim.permissions().contains(Permission.USER_MANAGE)) {
+            Integer others = jdbc.queryForObject("""
+                    SELECT count(*) FROM app_user u JOIN user_permission p ON p.user_id=u.id
+                    WHERE p.permission='USER_MANAGE' AND u.enabled AND u.deleted_at IS NULL AND u.id<>?
+                    """, Integer.class, target);
+            if (others == null || others == 0)
+                throw new ApiException(409, "LAST_ADMIN", "不能注销最后一个拥有账号管理权限的启用账号", Map.of());
+        }
+        int updated = jdbc.update("UPDATE app_user SET deleted_at=now(), deleted_by=?, enabled=false, updated_at=now() WHERE id=? AND deleted_at IS NULL",
+                caller.id(), target);
+        if (updated == 0) throw new ApiException(409, "INVALID_STATE", "账号已注销");
+        jdbc.update("DELETE FROM auth_session WHERE user_id=?", target);
+        history(target, caller.id(), victim, Map.of("deleted", true, "userId", target.toString()));
+    }
+
     private Map<UUID, Actor> lockAccounts(UUID... ids) {
         var result = new HashMap<UUID, Actor>();
         // UUID字符串顺序与PostgreSQL uuid字节顺序一致，避免Java UUID有符号比较差异。

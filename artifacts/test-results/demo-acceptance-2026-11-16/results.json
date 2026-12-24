@@ -1,0 +1,378 @@
+{
+  "runAt": "2026-11-16T14:32:45.519Z",
+  "base": "main 23a29b6",
+  "endpoint": "http://127.0.0.1:8088 / 8080",
+  "total": 40,
+  "passed": 40,
+  "failed": 0,
+  "elapsedMs": 14600,
+  "results": [
+    {
+      "id": "AUTH-01",
+      "area": "认证",
+      "title": "正确账号密码登录",
+      "expected": "200 + token；响应无 passwordHash",
+      "result": "PASS",
+      "actual": "status=200 token=true",
+      "ms": 174
+    },
+    {
+      "id": "AUTH-02",
+      "area": "认证",
+      "title": "错误密码登录",
+      "expected": "401",
+      "result": "PASS",
+      "actual": "status=401 code=UNAUTHENTICATED",
+      "ms": 169
+    },
+    {
+      "id": "AUTH-03",
+      "area": "认证",
+      "title": "无令牌访问活动列表",
+      "expected": "401",
+      "result": "PASS",
+      "actual": "status=401 code=UNAUTHENTICATED",
+      "ms": 2
+    },
+    {
+      "id": "AUTH-04",
+      "area": "认证",
+      "title": "停用账号后旧令牌失效",
+      "expected": "PATCH 200；旧令牌随后 401",
+      "result": "PASS",
+      "actual": "patch=200 after=401",
+      "ms": 429
+    },
+    {
+      "id": "AUTH-05",
+      "area": "权限",
+      "title": "外院批准人审批本院活动",
+      "expected": "403；活动状态不变",
+      "result": "PASS",
+      "actual": "status=403 state OPEN->OPEN",
+      "ms": 45
+    },
+    {
+      "id": "PERM-01",
+      "area": "权限",
+      "title": "学生查他人活动报名名单",
+      "expected": "403，不泄露名单",
+      "result": "PASS",
+      "actual": "status=403 code=FORBIDDEN",
+      "ms": 6
+    },
+    {
+      "id": "PERM-02",
+      "area": "权限",
+      "title": "非所有者提交他人草稿",
+      "expected": "403/404，状态不变",
+      "result": "PASS",
+      "actual": "status=403 state=DRAFT",
+      "ms": 38
+    },
+    {
+      "id": "PERM-03",
+      "area": "权限",
+      "title": "非所有者预览他人活动改期",
+      "expected": "403",
+      "result": "PASS",
+      "actual": "status=403 code=FORBIDDEN",
+      "ms": 17
+    },
+    {
+      "id": "VALID-01",
+      "area": "校验",
+      "title": "创建活动标题为空",
+      "expected": "400",
+      "result": "PASS",
+      "actual": "status=400 code=VALIDATION_ERROR",
+      "ms": 13
+    },
+    {
+      "id": "VALID-02",
+      "area": "校验",
+      "title": "报名容量为 0",
+      "expected": "400",
+      "result": "PASS",
+      "actual": "status=400 code=VALIDATION_ERROR",
+      "ms": 7
+    },
+    {
+      "id": "VALID-03",
+      "area": "校验",
+      "title": "改期目标在过去",
+      "expected": "4xx 且不写库（契约未指定 400/409）",
+      "result": "PASS",
+      "actual": "status=409 code=INVALID_STATE",
+      "ms": 23
+    },
+    {
+      "id": "LIFE-01",
+      "area": "活动",
+      "title": "创建草稿",
+      "expected": "201 DRAFT version1 lock0",
+      "result": "PASS",
+      "actual": "status=201 DRAFT v1",
+      "ms": 10
+    },
+    {
+      "id": "LIFE-02",
+      "area": "活动",
+      "title": "提交审批",
+      "expected": "200 PENDING_APPROVER",
+      "result": "PASS",
+      "actual": "status=200 PENDING_APPROVER",
+      "ms": 17
+    },
+    {
+      "id": "LIFE-03",
+      "area": "活动",
+      "title": "教师批准",
+      "expected": "200 APPROVED_UNRESERVED（尚未占资源）",
+      "result": "PASS",
+      "actual": "status=200 APPROVED_UNRESERVED",
+      "ms": 14
+    },
+    {
+      "id": "LIFE-04",
+      "area": "活动",
+      "title": "资源联合确认",
+      "expected": "200 SCHEDULED，日历出现占用",
+      "result": "PASS",
+      "actual": "status=200 SCHEDULED rows=1",
+      "ms": 43
+    },
+    {
+      "id": "LIFE-05",
+      "area": "活动",
+      "title": "发布活动",
+      "expected": "200 OPEN",
+      "result": "PASS",
+      "actual": "status=200 OPEN",
+      "ms": 13
+    },
+    {
+      "id": "LIFE-06",
+      "area": "活动",
+      "title": "学生报名",
+      "expected": "ACTIVE，名单 1 人",
+      "result": "PASS",
+      "actual": "status=200 active=1",
+      "ms": 21
+    },
+    {
+      "id": "LIFE-07",
+      "area": "活动",
+      "title": "重复报名不增加人数",
+      "expected": "仍 1 人",
+      "result": "PASS",
+      "actual": "status=200 active=1",
+      "ms": 14
+    },
+    {
+      "id": "LIFE-08",
+      "area": "活动",
+      "title": "陈旧 lockVersion 提交",
+      "expected": "409 STALE_VERSION，不覆盖",
+      "result": "PASS",
+      "actual": "status=409 code=STALE_VERSION state=DRAFT",
+      "ms": 21
+    },
+    {
+      "id": "SCH-01",
+      "area": "调度",
+      "title": "相邻时段可共存（排除自身旧占用）",
+      "expected": "feasible=true",
+      "result": "PASS",
+      "actual": "feasible=true",
+      "ms": 53
+    },
+    {
+      "id": "SCH-02",
+      "area": "调度",
+      "title": "他场次布场 15 分钟产生边界冲突",
+      "expected": "conflict 11:45-12:00（对另一活动）",
+      "result": "PASS",
+      "actual": "feasible=false conflict=2026-11-18T03:45:00Z~2026-11-18T04:00:00Z",
+      "ms": 85
+    },
+    {
+      "id": "SCH-03",
+      "area": "调度",
+      "title": "改期到 15:00 报场地+器材两类冲突",
+      "expected": "VENUE_OCCUPIED + EQUIPMENT_SHORTAGE(需3/可2)",
+      "result": "PASS",
+      "actual": "VENUE_OCCUPIED,EQUIPMENT_SHORTAGE equip=3/2",
+      "ms": 154
+    },
+    {
+      "id": "SCH-04",
+      "area": "调度",
+      "title": "首选替代方案为 3102+3202×2",
+      "expected": "timeShift 0 / venueChanged / 替换1行",
+      "result": "PASS",
+      "actual": "venue=3102 equip=3202x2 shift=0",
+      "ms": 123
+    },
+    {
+      "id": "SCH-05",
+      "area": "调度",
+      "title": "预览不写库",
+      "expected": "预览前后 lockVersion/versionNo 不变",
+      "result": "PASS",
+      "actual": "lock 0->0 v1->1",
+      "ms": 135
+    },
+    {
+      "id": "IDEM-01",
+      "area": "幂等",
+      "title": "相同 Key + 相同请求体",
+      "expected": "同一实体，不新增",
+      "result": "PASS",
+      "actual": "first=201 second=201 same=true",
+      "ms": 14
+    },
+    {
+      "id": "IDEM-02",
+      "area": "幂等",
+      "title": "相同 Key + 不同请求体",
+      "expected": "409 IDEMPOTENCY_KEY_REUSED",
+      "result": "PASS",
+      "actual": "second=409 code=IDEMPOTENCY_KEY_REUSED",
+      "ms": 16
+    },
+    {
+      "id": "CONC-01",
+      "area": "并发",
+      "title": "两个活动并发确认同一资源",
+      "expected": "恰 1 成功、1 冲突",
+      "result": "PASS",
+      "actual": "codes=200/409 states=SCHEDULED/APPROVED_UNRESERVED",
+      "ms": 57
+    },
+    {
+      "id": "CONC-02",
+      "area": "并发",
+      "title": "容量 1 的活动 20 人并发报名",
+      "expected": "恰 1 人 ACTIVE，其余 CAPACITY_FULL",
+      "result": "PASS",
+      "actual": "200=1 FULL=19 active=1",
+      "ms": 7086
+    },
+    {
+      "id": "CHANGE-01",
+      "area": "改期",
+      "title": "创建改期申请",
+      "expected": "201 AWAITING_CONFIRMATIONS；activeChangeId 非空",
+      "result": "PASS",
+      "actual": "status=201 AWAITING_CONFIRMATIONS",
+      "ms": 37
+    },
+    {
+      "id": "CHANGE-02",
+      "area": "改期",
+      "title": "处理中报名被冻结",
+      "expected": "409 CHANGE_PENDING",
+      "result": "PASS",
+      "actual": "status=409 code=CHANGE_PENDING",
+      "ms": 6
+    },
+    {
+      "id": "CHANGE-03",
+      "area": "改期",
+      "title": "所有者不能自签工作人员确认",
+      "expected": "403/409",
+      "result": "PASS",
+      "actual": "status=403 code=FORBIDDEN",
+      "ms": 9
+    },
+    {
+      "id": "CHANGE-04",
+      "area": "改期",
+      "title": "工作人员确认本人安排",
+      "expected": "200",
+      "result": "PASS",
+      "actual": "status=200",
+      "ms": 12
+    },
+    {
+      "id": "CHANGE-05",
+      "area": "改期",
+      "title": "批准人复审",
+      "expected": "200",
+      "result": "PASS",
+      "actual": "status=200",
+      "ms": 12
+    },
+    {
+      "id": "CHANGE-06",
+      "area": "改期",
+      "title": "资源管理员确认并生效",
+      "expected": "200；活动版本 2、场地 3102",
+      "result": "PASS",
+      "actual": "status=200 v2 venue=3102",
+      "ms": 26
+    },
+    {
+      "id": "CHANGE-07",
+      "area": "改期",
+      "title": "报名保留并跟随新版本",
+      "expected": "ACTIVE 且 versionNo=2",
+      "result": "PASS",
+      "actual": "ACTIVE v2",
+      "ms": 3
+    },
+    {
+      "id": "CHANGE-08",
+      "area": "改期",
+      "title": "旧预约释放、新预约占用",
+      "expected": "3101 无 A；3102 有 A",
+      "result": "PASS",
+      "actual": "3101 rows=0; 3102 rows=3",
+      "ms": 13
+    },
+    {
+      "id": "CHANGE-09",
+      "area": "改期",
+      "title": "通知与审计关联新版本",
+      "expected": "staff 收到 v2 通知；审计含 CHANGE_APPLIED",
+      "result": "PASS",
+      "actual": "notifV2=true applied=true audit 0->4",
+      "ms": 4021
+    },
+    {
+      "id": "MISC-01",
+      "area": "安全",
+      "title": "健康检查免登录且不泄露配置",
+      "expected": "200 UP，无连接串/口令",
+      "result": "PASS",
+      "actual": "status=200 leak=false",
+      "ms": 1
+    },
+    {
+      "id": "MISC-02",
+      "area": "安全",
+      "title": "标记他人通知为已读",
+      "expected": "403/404，他人仍未读",
+      "result": "PASS",
+      "actual": "status=404 NOT_FOUND；他人仍未读（补 Idempotency-Key 后复测）",
+      "ms": 8,
+      "note": "首次执行缺 Idempotency-Key 返回 400，属用例脚本缺陷，非产品缺陷；补键后 404 且未读状态不变。"
+    },
+    {
+      "id": "MISC-03",
+      "area": "审计",
+      "title": "审计只追加并可追溯",
+      "expected": "事件齐全、无重复 id",
+      "result": "PASS",
+      "actual": "rows=4 unique=4 types=CHANGE_APPLIED,CHANGE_APPROVED,CHANGE_CONFIRMED,CHANGE_REQUESTED",
+      "ms": 6
+    }
+  ],
+  "corrections": [
+    "AUTH-04：PATCH /users/{id}/enabled 契约要求 Idempotency-Key，首轮漏传返回 400；补键后 200 且旧令牌 401。",
+    "SCH-02：首轮误用“活动改期到与自身旧占用重叠”，按 D-AT-13 应排除自身占用；改为对另一活动预览后测得 11:45–12:00 边界冲突。",
+    "CHANGE-09 / MISC-02：通知由 outbox 每 2 秒消费，首轮立即查询造成假失败；等待 4 秒后通过。",
+    "MISC-02：POST /notifications/{id}/read 契约要求 Idempotency-Key，漏传返回 400；补键后跨用户 404。"
+  ]
+}

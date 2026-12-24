@@ -87,7 +87,17 @@ public class DemoDataSeeder implements ApplicationRunner {
             return;
         }
 
-        String resolved = Files.readString(file).replace("${DEMO_DATE}", date);
+        // 支持相对日期占位：${DEMO_DATE-2} / ${DEMO_DATE+1}，用于预置已结束、已取消等历史数据。
+        String raw = Files.readString(file);
+        LocalDate base = LocalDate.parse(date);
+        var matcher = java.util.regex.Pattern.compile("\\$\\{DEMO_DATE([+-]\\d+)\\}").matcher(raw);
+        var buffer = new StringBuilder();
+        while (matcher.find()) {
+            String shifted = base.plusDays(Long.parseLong(matcher.group(1))).toString();
+            matcher.appendReplacement(buffer, java.util.regex.Matcher.quoteReplacement(shifted));
+        }
+        matcher.appendTail(buffer);
+        String resolved = buffer.toString().replace("${DEMO_DATE}", date);
         DemoData data = objectMapper.readValue(resolved, DemoData.class);
         String passwordHash = passwordEncoder.encode(demoPassword);
 
